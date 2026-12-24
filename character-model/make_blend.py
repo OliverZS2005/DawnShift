@@ -1,9 +1,18 @@
-"""Turns character.glb into character.blend.  Needs: pip install bpy"""
+"""Turns character.glb into character.blend (toon shading, rig, jiggle animations)
+and character-rigged.glb (rig + animations for games).  Needs: pip install bpy"""
 import os, math, bpy
 
 here = os.path.dirname(os.path.abspath(__file__))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=os.path.join(here, "character.glb"))
+
+# Skeleton + baked jiggle animations (see jiggle.py).
+import sys; sys.path.insert(0, here)
+import jiggle
+arm, actions = jiggle.add_jiggle()
+# Game-ready export with the animations, before the Blender-only toon materials go on.
+bpy.ops.export_scene.gltf(filepath=os.path.join(here, "character-rigged.glb"),
+                          export_format="GLB", export_animation_mode="ACTIONS")
 
 
 def toon(m):

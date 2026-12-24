@@ -21,3 +21,13 @@ model is about 1.2 units tall and stands on y = 0, facing +Z.
   Backface culling is on in its materials and viewport, so the outline shows.
 - `download-page/`: a small page that saves the .blend (zipped, because the
   Claude app only saves certain file types) from inside the Claude app.
+
+## Jiggle physics
+
+`jiggle.py` (run through `make_blend.py`) adds a skeleton (`root` > `body` >
+`head` > `hair1`-`hair4`) and simulates damped springs, baked into three looping
+animations: **Idle** (2 s), **Hop** (0.8 s, squash and stretch, head bob, hair
+whip) and **Shake** (1.2 s, head lag, hair flops sideways). They are plain
+keyframes, so they play in Blender and export to game engines.
+`character-rigged.glb` is the rigged, animated model for games. Tune the
+springs in `SPRINGS` at the top of `jiggle.py`.
