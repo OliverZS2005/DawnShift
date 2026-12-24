@@ -13,3 +13,10 @@ The thick black outline is kept with an inverted hull: each coloured part
 slightly bigger and turned inside out. Keep back-face culling on (the glTF
 default) and the outline shows around the silhouette from every angle. The
 model is about 1.2 units tall and stands on y = 0, facing +Z.
+
+## Blender file
+
+- `character.blend`: the model as a Blender file (made by `make_blend.py`, `pip install bpy`).
+  Backface culling is on in its materials and viewport, so the outline shows.
+- `download-page/`: a small page that saves the .blend (zipped, because the
+  Claude app only saves certain file types) from inside the Claude app.
