@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blue shirt character 3D</title>
+<meta name="claude:search" content="A 3D model viewer for a hand-drawn cartoon character with a round tan head, a blue shirt body, floating hands and a curly antenna. Drag to spin the model, and toggle its thick black cartoon outline, the turntable and the idle bounce. A toon-shaded, cel-shaded character turntable.">
+<link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fdf3df,#1d2433);--ink:light-dark(#1a1714,#f6efe2);--blue:#3e7cde;--panel:light-dark(#fffaf0,#273046)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+header{padding:14px 20px 0;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font:400 40px/1.05 "Gochi Hand",cursive;margin:0}
+header p{margin:0;opacity:.75}
+#stage{position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#status{position:absolute;inset:0;display:grid;place-items:center;font:400 26px "Gochi Hand",cursive}
+nav{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:12px 16px 18px}
+button{font:700 16px Nunito,sans-serif;min-height:44px;padding:0 18px;border-radius:14px;border:3px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+button[aria-pressed=true]{background:var(--blue);color:#fff}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+</style>
+</head>
+<body>
+<header><h1>Blue shirt buddy</h1><p>Drag to spin, scroll or pinch to zoom.</p></header>
+<div id="stage"><div id="status">Loading model…</div></div>
+<nav>
+  <button id="outline" aria-pressed="true">Outline</button>
+  <button id="spin" aria-pressed="true">Turntable</button>
+  <button id="bounce" aria-pressed="true">Bounce</button>
+  <button id="front">Front view</button>
+</nav>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+const stage = document.getElementById('stage'), status = document.getElementById('status');
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 50);
+camera.position.set(0, 0.75, 3.4);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.55, 0);
+controls.enableDamping = true;
+controls.minDistance = 1.4; controls.maxDistance = 7;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xa08a68, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(2, 3, 2.5); scene.add(sun);
+
+// Two-step toon ramp, like the flat light/shadow shading in the drawing.
+const ramp = new THREE.DataTexture(new Uint8Array([150,150,150,255, 255,255,255,255]), 2, 1);
+ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
+
+// Ground shadow blob
+const blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 48),
+  new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:0.16}));
+blob.rotation.x = -Math.PI/2; blob.position.y = 0.001; scene.add(blob);
+
+const rig = new THREE.Group(); scene.add(rig);
+const outlines = [], hands = [];
+let model;
+
+new GLTFLoader().load('character.glb', g => {
+  model = g.scene;
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+    if (o.name.includes('outline') || /eye|mouth|antenna/.test(o.name)) {
+      o.material = new THREE.MeshBasicMaterial({color:0x181614});
+      if (o.name.includes('outline')) outlines.push(o);
+    } else {
+      o.material = new THREE.MeshToonMaterial({color:m.color, gradientMap:ramp});
+    }
+  });
+  for (const n of ['hand_left','hand_right']) {
+    const h = model.getObjectByName(n), o = model.getObjectByName(n + '_outline');
+    hands.push({parts:[h,o].filter(Boolean), y:h.position.y});
+  }
+  rig.add(model);
+  status.remove();
+}, ev => {
+  if (ev.total) status.textContent = `Loading model… ${Math.round(ev.loaded/ev.total*100)}%`;
+}, () => { status.textContent = 'The model could not load.'; });
+
+const state = {outline:true, spin:true, bounce:!matchMedia('(prefers-reduced-motion: reduce)').matches};
+for (const id of ['outline','spin','bounce']) {
+  const b = document.getElementById(id);
+  b.setAttribute('aria-pressed', state[id]);
+  b.addEventListener('click', () => {
+    state[id] = !state[id]; b.setAttribute('aria-pressed', state[id]);
+    if (id === 'outline') outlines.forEach(o => o.visible = state.outline);
+  });
+}
+document.getElementById('front').addEventListener('click', () => {
+  rig.rotation.y = 0; camera.position.set(0, 0.75, 3.4); controls.target.set(0, 0.55, 0);
+});
+
+function resize(){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize); ro.observe(stage); resize();
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta(), t = clock.elapsedTime;
+  if (state.spin) rig.rotation.y += dt * 0.6;
+  if (model) {
+    const k = state.bounce ? 1 : 0;
+    const hop = Math.abs(Math.sin(t * 3)) * 0.05 * k;
+    model.position.y = hop;
+    model.scale.set(1 + 0.03*k*Math.cos(t*6), 1 - 0.03*k*Math.cos(t*6), 1 + 0.03*k*Math.cos(t*6));
+    hands.forEach((h, i) => {
+      const y = h.y + Math.sin(t * 3 + i * Math.PI) * 0.04 * k;
+      h.parts.forEach(p => p.position.y = y);
+    });
+    blob.scale.setScalar(1 - hop * 2);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+});
+}
+</script>
+</body>
+</html>
