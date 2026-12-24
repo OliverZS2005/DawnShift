@@ -88,7 +88,7 @@ new GLTFLoader().load('character.glb', g => {
   });
   for (const n of ['hand_left','hand_right']) {
     const h = model.getObjectByName(n), o = model.getObjectByName(n + '_outline');
-    hands.push({parts:[h,o].filter(Boolean), y:h.position.y});
+    if (h) hands.push({parts:[h,o].filter(Boolean), y:h.position.y});
   }
   rig.add(model);
   status.remove();

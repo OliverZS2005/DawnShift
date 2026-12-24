@@ -19,8 +19,13 @@ SHIRT = [62, 124, 222, 255]
 INK = [24, 22, 20, 255]
 
 
+def linear(rgba):
+    """glTF stores colours in linear space; the colours above are picked in sRGB."""
+    return [round(255 * (c / 255) ** 2.2) for c in rgba[:3]] + [rgba[3]]
+
+
 def mat(name, rgba):
-    return PBRMaterial(name=name, baseColorFactor=rgba, metallicFactor=0.0,
+    return PBRMaterial(name=name, baseColorFactor=linear(rgba), metallicFactor=0.0,
                        roughnessFactor=1.0, doubleSided=False)
 
 
@@ -97,10 +102,6 @@ def build():
     head = place(ellipsoid([0.225, 0.215, 0.215]), (0, 0.78, 0))
     parts["head"] = paint(head, skin)
 
-    # Hands: floating ovals beside the body, like the drawing (no arms).
-    parts["hand_left"] = paint(place(ellipsoid([0.055, 0.1, 0.05], 3), (-0.33, 0.2, 0.04), (0, 0, -14)), skin)
-    parts["hand_right"] = paint(place(ellipsoid([0.055, 0.1, 0.05], 3), (0.33, 0.24, 0.04), (0, 0, 22)), skin)
-
     # Face: two dot eyes and a little dash mouth on the front of the head.
     hc, hr = np.array([0, 0.78, 0]), 0.215
 
@@ -122,12 +123,12 @@ def build():
     ant = np.stack([0.038 * np.sin(s * 3.4 * np.pi) - 0.015 * s,
                     0.97 + 0.22 * s,
                     0.03 * np.cos(s * 3.4 * np.pi) - 0.03], axis=1)
-    parts["antenna"] = paint(tube(ant, 0.024), ink)
+    parts["antenna"] = paint(tube(ant, 0.011), ink)
 
     scene = trimesh.Scene()
     for name, m in parts.items():
         scene.add_geometry(m, node_name=name, geom_name=name)
-        if name in ("body", "head", "hand_left", "hand_right"):
+        if name in ("body", "head"):
             scene.add_geometry(hull(m), node_name=name + "_outline", geom_name=name + "_outline")
     return scene
 
