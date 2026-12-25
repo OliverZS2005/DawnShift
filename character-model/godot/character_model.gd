@@ -3,13 +3,6 @@ extends Node3D
 
 ## Replaces the old procedural avatar with the character supplied in Blender.
 ## The imported mesh is scaled to the player capsule and lowered to the feet.
-##
-## Who sees what:
-##   - Other players' cameras see everything (BODY_LAYER + FIRST_PERSON_BODY_LAYER).
-##   - Your own first-person camera sees ONLY your two hands
-##     (FIRST_PERSON_BODY_LAYER). Body, outline, head, face, hair and arms
-##     stay on BODY_LAYER, which your camera does not render.
-##   - The hidden body still casts its shadow, so you see your own shadow.
 
 @export var body_color := Color(0.23, 0.47, 0.90)
 @export var skin_color := Color(1.0, 0.5, 0.12)
@@ -158,10 +151,8 @@ func set_layer_recursive(node: Node, layer: int) -> void:
 
 
 func set_first_person_body_layer() -> void:
-	# Only the hands go on the first-person layer. Everything else (tummy,
-	# body outline, head, face, hair and the arm cylinders that join the hands
-	# to the body) stays on BODY_LAYER: other players see it, you don't.
-	# (The hand outline is a next_pass of the hand material, so it comes along.)
+	# Only the hands are visible to the first-person camera. The body, outline,
+	# head and arms stay hidden from your own view (other players still see them).
 	for mesh in [left_hand, right_hand]:
 		if is_instance_valid(mesh):
 			set_layer_recursive(mesh, FIRST_PERSON_BODY_LAYER)

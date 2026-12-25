@@ -258,16 +258,6 @@ func _physics_process(delta: float) -> void:
 	else:
 		jump_buffer_timer = maxf(jump_buffer_timer - delta, 0.0)
 
-	# FIX: mantling was set up (exports, try_start_mantle, update_mantle, the
-	# hand animation id) but nothing ever started it. Pressing jump in the air
-	# while against a ledge now climbs onto it, before trying a wall hop.
-	if mantle_enabled and jump_buffer_timer > 0.0 and not grounded_before_move and is_on_wall():
-		if try_start_mantle():
-			jump_buffer_timer = 0.0
-			wall_hop_input_timer = 0.0
-			previous_on_floor = false
-			return
-
 	if not grounded_before_move:
 		velocity.y -= gravity * airborne_gravity_multiplier * delta
 
@@ -287,13 +277,9 @@ func _physics_process(delta: float) -> void:
 	if is_sliding:
 		slide_timer = maxf(slide_timer - delta, 0.0)
 		if direction.length_squared() > 0.01:
-			# FIX: read the speed once. Before, velocity.z was scaled with a
-			# length computed after velocity.x had already been changed, so
-			# steering a slide bled speed and bent it to one side.
-			var steer_speed: float = Vector2(velocity.x, velocity.z).length()
 			var steered_direction: Vector3 = Vector3(velocity.x, 0.0, velocity.z).normalized().lerp(direction, clampf(slide_steering * delta, 0.0, 0.35)).normalized()
-			velocity.x = steered_direction.x * steer_speed
-			velocity.z = steered_direction.z * steer_speed
+			velocity.x = steered_direction.x * Vector2(velocity.x, velocity.z).length()
+			velocity.z = steered_direction.z * Vector2(velocity.x, velocity.z).length()
 		var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
 		var next_speed: float = maxf(horizontal_speed - slide_friction * delta, 0.0)
 		velocity.x = slide_direction.x * next_speed if direction.length_squared() <= 0.01 else velocity.x / maxf(horizontal_speed, 0.001) * next_speed
@@ -698,8 +684,5 @@ func update_camera_effects(
 
 	var shader_material := speed_lines.material as ShaderMaterial
 	if shader_material:
-		# FIX: the parameter is null until something sets it, and lerpf(null, ...)
-		# throws "Invalid type in function lerpf" on the first frame.
-		var current_value: Variant = shader_material.get_shader_parameter("intensity")
-		var current_intensity: float = float(current_value) if current_value != null else 0.0
+		var current_intensity: float = shader_material.get_shader_parameter("intensity")
 		shader_material.set_shader_parameter("intensity", lerpf(current_intensity, target_intensity, 1.0 - exp(-speed_effect_fade * delta)))
