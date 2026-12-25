@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>character_model.gd download</title>
-<meta name="claude:search" content="A small download page for a Godot script, character_model.gd, that shows only the player's hands in first person. One button saves it inside a zip file. A GDScript file download.">
+<title>Godot scripts download</title>
+<meta name="claude:search" content="A small download page for two Godot scripts, player.gd and character_model.gd. Each button saves one script inside a zip file. A GDScript file download.">
 <link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#fdf3df;--ink:#1a1714;--blue:#3e7cde}
@@ -17,37 +17,42 @@ button{font:700 18px Nunito,sans-serif;min-height:52px;padding:0 28px;border-rad
 button:disabled{opacity:.6;cursor:default}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 button:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 var(--ink)}
+.row{display:grid;gap:12px}
 #msg{min-height:1.6em;margin-top:14px;font-weight:700}
 small{display:block;margin-top:18px;opacity:.75;font-size:14px}
 </style>
 </head>
 <body>
 <main>
-  <h1>character_model.gd</h1>
-  <p>First person shows only your hands.</p>
-  <button id="dl" disabled>Download</button>
+  <h1>Godot scripts</h1>
+  <p>player.gd and character_model.gd</p>
+  <div class="row">
+    <button class="dl" data-f="player" disabled>Download player.gd</button>
+    <button class="dl" data-f="character_model" disabled>Download character_model.gd</button>
+  </div>
   <div id="msg" role="status">Getting ready…</div>
-  <small>Saves as a .zip. Unzip it and replace character_model.gd in your Godot project.</small>
+  <small>Each one saves as a .zip. Unzip it and put the .gd file in your Godot project.</small>
 </main>
 <script>
 {
-  const btn = document.getElementById('dl'), msg = document.getElementById('msg');
+  const btns = [...document.querySelectorAll('.dl')], msg = document.getElementById('msg');
   let downloads = null;
   if (!window.claude?.use) msg.textContent = 'Downloads are not available in this view.';
   window.claude?.use?.('downloads').then(d => {
     downloads = d;
-    if (d) { btn.disabled = false; msg.textContent = ''; }
+    if (d) { btns.forEach(b => b.disabled = false); msg.textContent = ''; }
     else msg.textContent = 'Downloads are not available in this view. Open the page in the Claude app or claude.ai.';
   }).catch(() => { msg.textContent = 'Downloads are not available in this view.'; });
 
-  btn.addEventListener('click', async () => {
+  btns.forEach(btn => btn.addEventListener('click', async () => {
     if (!downloads) return;
+    const f = btn.dataset.f;
     btn.disabled = true; msg.textContent = 'Preparing file…';
     try {
-      const res = await fetch('character_model.zip');
+      const res = await fetch(f + '.zip');
       if (!res.ok) throw {message: 'The file could not be loaded.'};
-      await downloads.save({filename: 'character_model.zip', data: await res.blob()});
-      msg.textContent = 'Saved. Unzip it to get character_model.gd.';
+      await downloads.save({filename: f + '.zip', data: await res.blob()});
+      msg.textContent = 'Saved. Unzip it to get ' + f + '.gd.';
     } catch (e) {
       const c = e?.code;
       msg.textContent = c === 'declined' ? 'Download cancelled.'
@@ -56,7 +61,7 @@ small{display:block;margin-top:18px;opacity:.75;font-size:14px}
         : (e?.message || 'Something went wrong. Try again.');
     }
     btn.disabled = false;
-  });
+  }));
 }
 </script>
 </body>
