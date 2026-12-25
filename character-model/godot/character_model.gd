@@ -12,8 +12,7 @@ extends Node3D
 ##   - The hidden body still casts its shadow, so you see your own shadow.
 
 @export var body_color := Color(0.23, 0.47, 0.90)
-## Same tan as the head of the model, so the hands match the face.
-@export var skin_color := Color(0.87, 0.68, 0.42)
+@export var skin_color := Color(1.0, 0.5, 0.12)
 @export var outline_width := 0.012
 @export var lean_amount := 0.16
 @export var lean_smoothing := 9.0
