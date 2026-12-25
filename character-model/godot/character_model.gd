@@ -114,30 +114,13 @@ func build_avatar_hands() -> void:
 	add_child(right_hand)
 
 
-## Finds a MeshInstance3D by name anywhere under `root`. find_child("body")
-## alone finds the wrong node: when Godot imports the .glb, the node called
-## "body" is an empty parent and the mesh under it is renamed "body_2".
-## This accepts "body" and "body_<number>", but not "body_outline".
-func find_mesh(root: Node, mesh_name: String) -> MeshInstance3D:
-	if root is MeshInstance3D:
-		var n := String(root.name)
-		if n == mesh_name or (n.begins_with(mesh_name + "_") and n.substr(mesh_name.length() + 1).is_valid_int()):
-			return root
-	for child in root.get_children():
-		var found := find_mesh(child, mesh_name)
-		if found:
-			return found
-	return null
-
-
 func set_player_color(color: Color) -> void:
 	body_color = color
 	if imported_character == null:
 		return
 
-	var body_mesh := find_mesh(imported_character, "body")
+	var body_mesh := imported_character.find_child("body", true, false) as MeshInstance3D
 	if body_mesh == null:
-		push_warning("CharacterModel: no 'body' mesh found to colour.")
 		return
 
 	var source_material := body_mesh.get_active_material(0)
