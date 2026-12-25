@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>character_model.gd download</title>
+<meta name="claude:search" content="A small download page for a Godot script, character_model.gd, that shows only the player's hands in first person. One button saves it inside a zip file. A GDScript file download.">
+<link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fdf3df;--ink:#1a1714;--blue:#3e7cde}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;display:grid;place-items:center;padding:24px 16px}
+main{max-width:420px;width:100%;text-align:center}
+h1{font:400 44px/1.05 "Gochi Hand",cursive;margin:0 0 6px;overflow-wrap:anywhere}
+p{margin:0 0 18px}
+button{font:700 18px Nunito,sans-serif;min-height:52px;padding:0 28px;border-radius:16px;border:3px solid var(--ink);background:var(--blue);color:#fff;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+button:disabled{opacity:.6;cursor:default}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 var(--ink)}
+#msg{min-height:1.6em;margin-top:14px;font-weight:700}
+small{display:block;margin-top:18px;opacity:.75;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>character_model.gd</h1>
+  <p>First person shows only your hands.</p>
+  <button id="dl" disabled>Download</button>
+  <div id="msg" role="status">Getting ready…</div>
+  <small>Saves as a .zip. Unzip it and replace character_model.gd in your Godot project.</small>
+</main>
+<script>
+{
+  const btn = document.getElementById('dl'), msg = document.getElementById('msg');
+  let downloads = null;
+  if (!window.claude?.use) msg.textContent = 'Downloads are not available in this view.';
+  window.claude?.use?.('downloads').then(d => {
+    downloads = d;
+    if (d) { btn.disabled = false; msg.textContent = ''; }
+    else msg.textContent = 'Downloads are not available in this view. Open the page in the Claude app or claude.ai.';
+  }).catch(() => { msg.textContent = 'Downloads are not available in this view.'; });
+
+  btn.addEventListener('click', async () => {
+    if (!downloads) return;
+    btn.disabled = true; msg.textContent = 'Preparing file…';
+    try {
+      const res = await fetch('character_model.zip');
+      if (!res.ok) throw {message: 'The file could not be loaded.'};
+      await downloads.save({filename: 'character_model.zip', data: await res.blob()});
+      msg.textContent = 'Saved. Unzip it to get character_model.gd.';
+    } catch (e) {
+      const c = e?.code;
+      msg.textContent = c === 'declined' ? 'Download cancelled.'
+        : c === 'rate_limited' ? 'Please wait a moment and try again.'
+        : c === 'host_unavailable' ? 'This app cannot save files. Open the page in a browser or on a computer.'
+        : (e?.message || 'Something went wrong. Try again.');
+    }
+    btn.disabled = false;
+  });
+}
+</script>
+</body>
+</html>
